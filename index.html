@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>污泥碳足迹计算管理程序</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', sans-serif; }
+        body { background: #f0f9f5; color: #333; }
+        
+        /* 全局页面容器 */
+        .page { display: none; max-width: 1000px; margin: 20px auto; padding: 20px; }
+        .page.active { display: block; }
+        
+        /* 顶部导航栏 */
+        .app-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #1a6d8f, #2c9c6f);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(44, 156, 111, 0.2);
+        }
+        .nav-logo { font-size: 30px; }
+        .nav-title { font-size: 22px; font-weight: bold; }
+        .nav-buttons button {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin-left: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .nav-buttons button:hover { background: rgba(255,255,255,0.25); }
+        
+        /* 总览页面样式 */
+        .overview-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .quick-actions {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .primary-action {
+            background: linear-gradient(90deg, #2c9c6f 0%, #1a6d8f 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .secondary-action {
+            background: #e8f4f0;
+            color: #2c9c6f;
+            border: 1px solid #2c9c6f;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            flex: 1;
+        }
+        
+        .recent-activity {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .system-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .stat-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c9c6f;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        /* 技术路线选择页面 */
+        .route-selection-container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .route-option {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            border: 2px solid #e1e8f0;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+        
+        .route-option:hover {
+            border-color: #2c9c6f;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        
+        .route-option h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .route-option p {
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        
+        .route-detail {
+            font-size: 13px;
+            color: #95a5a6;
+            font-style: italic;
+        }
+        
+        /* 输入参数页面 */
+        .param-group {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .param-group-title {
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8f4f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .param-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .param-item label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .param-item input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .param-item input:focus {
+            border-color: #2c9c6f;
+            outline: none;
+        }
+        
+        .calc-actions {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 40px 0;
+        }
+        
+        .btn-large {
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .btn-calc { background: #2c9c6f; color: white; }
+        .btn-back { background: #e8f4f0; color: #2c3e50; border: 1px solid #2c9c6f; }
+        
+        /* 结果可视化页面 */
+        .results-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .summary-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .summary-item.direct { border-top: 4px solid #e74c3c; }
+        .summary-item.indirect { border-top: 4px solid #3498db; }
+        .summary-item.compensation { border-top: 4px solid #2c9c6f; }
+        .summary-item.total { border-top: 4px solid #9b59b6; }
+        
+        .summary-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .summary-label { color: #7f8c8d; font-size: 14px; }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .chart-box {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .chart-legend {
+            font-size: 12px;
+            color: #95a5a6;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        /* 方案管理页面 */
+        .scheme-list-container {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            margin-top: 20px;
+        }
+        
+        .scheme-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e1e8f0;
+            transition: background 0.3s;
+        }
+        
+        .scheme-item:hover { background: #f9f9f9; }
+        
+        .scheme-info h4 { color: #2c3e50; margin-bottom: 5px; }
+        .scheme-info p { color: #7f8c8d; font-size: 13px; }
+        
+        .scheme-actions button {
+            padding: 8px 16px;
+            margin-left: 10px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-load { background: #e8f4f0; color: #2c9c6f; }
+        .btn-delete { background: #ffeaea; color: #e74c3c; }
+        
+        /* 自定义配置页面 */
+        .config-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+        }
+        
+        .config-option {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .option-title {
+            font-size: 16px;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e1e8f0;
+        }
+        
+        .option-select, .option-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e1e8f0;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        /* 帮助页面样式 */
+        .help-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .action-buttons { flex-direction: column; }
+            .primary-action, .secondary-action { width: 100%; }
+            .param-row { grid-template-columns: 1fr; }
+            .charts-container { grid-template-columns: 1fr; }
+            .system-stats { grid-template-columns: repeat(2, 1fr); }
+            .calc-actions { flex-direction: column; }
+            .btn-large { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 总览首页 -->
+    <div id="homePage" class="page active">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <div class="nav-logo">♻️</div>
+                <div class="nav-title">污泥碳足迹计算管理系统</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="showPage('schemePage')">我的方案</button>
+                <button onclick="showPage('helpPage')">帮助</button>
+            </div>
+        </nav>
+
+        <div class="overview-section">
+            <h2 style="color:#2c3e50; margin-bottom:15px;">系统总览</h2>
+            <p style="color:#5a6c7d; line-height:1.6; margin-bottom:15px;">
+                本系统是基于生命周期评价方法开发的污泥处理处置碳足迹核算工具。系统支持L1、L2、L3、L4四种预设技术路线和自定义路线的碳足迹计算，帮助企业实现碳排放管理。
+            </p>
+            <p style="color:#5a6c7d; line-height:1.6;">
+                通过三个范围实现碳排放管理：直接碳排放量计算、间接碳排放量计算、碳补偿能力计算。
+            </p>
+        </div>
+
+        <div class="quick-actions">
+            <h3 style="color:#2c3e50; margin-bottom:15px;">快速操作</h3>
+            <div class="action-buttons">
+                <button class="primary-action" onclick="showPage('newCalc')">开始新的计算</button>
+                <button class="secondary-action" onclick="showPage('schemePage')">查看已保存方案</button>
+                <button class="secondary-action" onclick="showPage('configPage')">自定义技术路线</button>
+            </div>
+        </div>
+
+        <div class="recent-activity">
+            <h3 style="color:#2c3e50; margin-bottom:15px;">最近活动</h3>
+            <div id="recentCalculations">
+                <p style="color:#95a5a6; text-align:center; padding:20px;">暂无记录，开始您的第一次计算吧。</p>
+            </div>
+        </div>
+
+        <div class="system-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCalculations">0</div>
+                <div class="stat-label">总计算次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="savedSchemesCount">0</div>
+                <div class="stat-label">保存的方案数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">4</div>
+                <div class="stat-label">预设技术路线</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建计算页面 -->
+    <div id="newCalc" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('homePage')">←</button>
+                <div class="nav-title">选择技术路线</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="showPage('configPage')">自定义路线</button>
+            </div>
+        </nav>
+
+        <div class="route-selection-container">
+            <h3 style="color:#2c3e50; margin-bottom:25px; text-align:center;">请选择技术路线</h3>
+            
+            <div class="route-option" onclick="selectRouteAndProceed('L1')">
+                <h4>L1 技术路线 · 含水率80%污泥+运输+干化+焚烧+建材利用（制砖）</h4>
+                <p>污泥经热干化后单独焚烧，灰渣用于制砖。直接碳排放主要来自焚烧过程的CO₂、N₂O及运输柴油消耗[12]。焚烧与建材利用环节具备显著的碳补偿能力[12]。</p>
+                <p class="route-detail">实现污泥无害化与资源化，碳补偿潜力突出</p>
+            </div>
+            
+            <div class="route-option" onclick="selectRouteAndProceed('L2')">
+                <h4>L2 技术路线 · 污泥脱水+卫生填埋</h4>
+                <p>污泥脱水后进行卫生填埋。直接碳排放主要来自填埋场CH₄逸散（若未收集）和运输柴油消耗[8]。</p>
+                <p class="route-detail">传统处置方式，技术成熟但碳排放较高[4]</p>
+            </div>
+            
+            <div class="route-option" onclick="selectRouteAndProceed('L3')">
+                <h4>L3 技术路线 · 脱水+协同焚烧</h4>
+                <p>污泥脱水后与生活垃圾或煤协同焚烧。直接碳排放主要来自协同焚烧的CO₂及运输柴油消耗。</p>
+                <p class="route-detail">利用现有设施，处理成本较低[42]</p>
+            </div>
+            
+            <div class="route-option" onclick="selectRouteAndProceed('L4')">
+                <h4>L4 技术路线 · 堆肥+土地利用</h4>
+                <p>污泥堆肥处理后用于土地利用。直接碳排放主要来自堆肥过程产生的CH₄和N₂O[4][37]。碳补偿来自替代化肥。</p>
+                <p class="route-detail">符合循环经济理念，但需严格控制重金属含量</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 参数输入页面 -->
+    <div id="inputPage" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('newCalc')">←</button>
+                <div class="nav-title" id="inputTitle">技术路线参数输入</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="saveCurrentParameters()">保存参数</button>
+                <button onclick="loadDefaultParameters()">加载默认值</button>
+            </div>
+        </nav>
+
+        <div id="paramContainer">
+            <!-- 参数输入区将动态生成 -->
+        </div>
+
+        <div class="calc-actions">
+            <button class="btn-large btn-back" onclick="showPage('newCalc')">返回</button>
+            <button class="btn-large btn-calc" onclick="calculateFootprint()">计算碳足迹</button>
+        </div>
+    </div>
+
+    <!-- 结果可视化页面 -->
+    <div id="resultPage" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('inputPage')">←</button>
+                <div class="nav-title" id="resultTitle">碳足迹计算结果</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="saveResultAsScheme()">保存结果</button>
+                <button onclick="exportReport()">导出报告</button>
+            </div>
+        </nav>
+
+        <div class="results-summary">
+            <div class="summary-item direct">
+                <div class="summary-label">直接碳排放</div>
+                <div class="summary-value" id="directEmission">0.00</div>
+                <div class="summary-label">kgCO₂</div>
+            </div>
+            <div class="summary-item indirect">
+                <div class="summary-label">间接碳排放</div>
+                <div class="summary-value" id="indirectEmission">0.00</div>
+                <div class="summary-label">kgCO₂</div>
+            </div>
+            <div class="summary-item compensation">
+                <div class="summary-label">碳补偿</div>
+                <div class="summary-value" id="carbonCompensation">0.00</div>
+                <div class="summary-label">kgCO₂</div>
+            </div>
+            <div class="summary-item total">
+                <div class="summary-label">净碳排放</div>
+                <div class="summary-value" id="totalEmission">0.00</div>
+                <div class="summary-label">kgCO₂</div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-box">
+                <div class="chart-title">碳排放构成分析</div>
+                <canvas id="pieChart"></canvas>
+                <div class="chart-legend">直接排放、间接排放与碳补偿的比例关系</div>
+            </div>
+            <div class="chart-box">
+                <div class="chart-title">各处理环节碳排放分解</div>
+                <canvas id="barChart"></canvas>
+                <div class="chart-legend">各工艺环节对总碳排放的贡献（负值表示碳补偿）</div>
+            </div>
+        </div>
+
+        <!-- 修改：添加详细分解结果表格 -->
+        <div class="param-group" id="breakdownDetails" style="display:none;">
+            <div class="param-group-title">
+                <span>各处理环节碳排放详细分解</span>
+            </div>
+            <div id="breakdownTable">
+                <!-- 详细分解数据将动态生成 -->
+            </div>
+        </div>
+
+        <div class="calc-actions">
+            <button class="btn-large btn-back" onclick="showPage('inputPage')">重新计算</button>
+            <button class="btn-large btn-calc" onclick="showPage('homePage')">返回首页</button>
+            <button class="btn-large" onclick="toggleBreakdownDetails()" style="background:#3498db; color:white;">显示详细分解</button>
+        </div>
+    </div>
+
+    <!-- 方案管理页面 -->
+    <div id="schemePage" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('homePage')">←</button>
+                <div class="nav-title">我的方案库</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="showPage('homePage')">返回首页</button>
+                <button onclick="clearAllSchemes()">清空方案</button>
+            </div>
+        </nav>
+
+        <div class="scheme-list-container">
+            <div id="schemeListContent">
+                <p style="text-align:center; color:#95a5a6; padding:40px;">暂无保存的方案，请先进行计算并保存结果。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义配置页面 -->
+    <div id="configPage" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('homePage')">←</button>
+                <div class="nav-title">自定义技术路线配置</div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="resetCustomConfig()">重置</button>
+            </div>
+        </nav>
+
+        <div class="param-group">
+            <div class="param-group-title">工艺单元配置</div>
+            <div class="config-options">
+                <div class="config-option">
+                    <div class="option-title">浓缩阶段</div>
+                    <select class="option-select" id="configConcentration">
+                        <option value="gravity">重力浓缩</option>
+                        <option value="flotation">气浮浓缩</option>
+                        <option value="mechanical">机械浓缩</option>
+                    </select>
+                </div>
+                <div class="config-option">
+                    <div class="option-title">脱水阶段</div>
+                    <select class="option-select" id="configDehydration">
+                        <option value="plate">板框脱水</option>
+                        <option value="centrifugal">离心脱水</option>
+                        <option value="belt">带式脱水</option>
+                    </select>
+                    <input type="number" class="option-input" id="configMoisture" placeholder="脱水后含水率(%)" min="20" max="85" value="60">
+                </div>
+                <div class="config-option">
+                    <div class="option-title">稳定化处理</div>
+                    <select class="option-select" id="configStabilization">
+                        <option value="none">不处理</option>
+                        <option value="anaerobic">厌氧消化</option>
+                        <option value="aerobic">好氧发酵</option>
+                        <option value="lime">石灰稳定</option>
+                    </select>
+                </div>
+                <div class="config-option">
+                    <div class="option-title">处置方式</div>
+                    <select class="option-select" id="configDisposal">
+                        <option value="incineration">焚烧处置</option>
+                        <option value="landfill">卫生填埋</option>
+                        <option value="landuse">土地利用</option>
+                        <option value="building">建材利用</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="param-group">
+            <div class="param-group-title">运输与通用参数</div>
+            <div class="param-row">
+                <div class="param-item">
+                    <label>运输距离 (km)</label>
+                    <input type="number" id="configTransportDist" value="50">
+                </div>
+                <div class="param-item">
+                    <label>污泥质量 (W, 吨，含水率80%)</label>
+                    <input type="number" id="configSludgeWeight" value="1000">
+                </div>
+                <div class="param-item">
+                    <label>污泥碳含量 (CF)</label>
+                    <input type="number" id="configCarbonFraction" value=0.45 step="0.01" min="0.1" max="0.6">
+                </div>
+                <div class="param-item">
+                    <label>污泥年处理量 (吨/年)</label>
+                    <input type="number" id="configAnnualQuantity" value="10000" step="1000">
+                </div>
+            </div>
+        </div>
+
+        <div class="calc-actions">
+            <button class="btn-large btn-back" onclick="showPage('homePage')">取消</button>
+            <button class="btn-large btn-calc" onclick="loadCustomConfigToCalc()">使用此配置计算</button>
+        </div>
+    </div>
+
+    <!-- 帮助页面 -->
+    <div id="helpPage" class="page">
+        <nav class="app-nav">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <button style="background:none; color:white; border:none; font-size:16px; cursor:pointer;" onclick="showPage('homePage')">←</button>
+                <div class="nav-title">使用帮助</div>
+            </div>
+        </nav>
+
+        <div class="help-content">
+            <h3 style="color:#2c3e50; margin-bottom:20px;">系统使用说明</h3>
+            <div style="color:#5a6c7d; line-height:1.6;">
+                <p><strong>1. 选择技术路线：</strong>在"新建计算"页面选择L1-L4四种预设技术路线之一，或自定义技术路线。</p>
+                <p><strong>2. 输入参数：</strong>根据所选技术路线输入相关参数，如污泥质量、碳含量、能耗等。</p>
+                <p><strong>3. 计算碳足迹：</strong>点击"计算碳足迹"按钮，系统将按照文献公式自动计算。</p>
+                <p><strong>4. 查看结果：</strong>查看直接碳排放、间接碳排放、碳补偿和净碳排放的结果及可视化图表。</p>
+                <p><strong>5. 保存方案：</strong>可将计算结果保存为方案，便于后续查看和对比。</p>
+                <p><strong>6. 导出报告：</strong>支持将计算结果导出为文本报告。</p>
+                
+                <h4 style="margin-top:30px; color:#2c3e50;">关于各处理环节碳排放分解</h4>
+                <p>系统对各技术路线的处理环节进行了详细分解计算：</p>
+                <ul style="margin-left:20px;">
+                    <li><strong>L1路线：</strong>运输环节、热干化环节、发电厂协同焚烧环节等[42]</li>
+                    <li><strong>L2路线：</strong>运输环节、脱水环节、填埋环节等[43]</li>
+                    <li><strong>L3路线：</strong>运输环节、脱水环节、协同焚烧环节等</li>
+                    <li><strong>L4路线：</strong>运输环节、堆肥环节、土地利用环节等[37]</li>
+                </ul>
+                <p>在结果页面点击"显示详细分解"按钮可查看各环节的碳排放明细。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态管理 - 添加自定义路线类型
+        const AppState = {
+            currentPage: 'homePage',
+            currentRoute: null,
+            routeType: null, // 新增：区分预设路线(L1-L4)和自定义路线
+            customConfig: null, // 新增：保存自定义配置
+            currentParameters: {},
+            savedSchemes: [],
+            calculationResults: null,
+            totalCalculations: 0
+        };
+
+        // 页面切换函数
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            AppState.currentPage = pageId;
+            
+            if (pageId === 'schemePage') loadSchemeList();
+            if (pageId === 'homePage') initOverviewPage();
+        }
+
+        // 初始化总览页面数据
+        function initOverviewPage() {
+            // 加载保存的方案数据
+            try {
+                const saved = localStorage.getItem('savedSchemes');
+                if (saved) {
+                    AppState.savedSchemes = JSON.parse(saved);
+                    document.getElementById('savedSchemesCount').textContent = AppState.savedSchemes.length;
+                }
+            } catch (e) {
+                AppState.savedSchemes = [];
+            }
+            
+            // 加载计算次数
+            const totalCalcs = localStorage.getItem('totalCalculations');
+            if (totalCalcs) {
+                AppState.totalCalculations = parseInt(totalCalcs);
+                document.getElementById('totalCalculations').textContent = AppState.totalCalculations;
+            }
+        }
+
+        // 选择技术路线并进入参数输入页
+        function selectRouteAndProceed(routeId) {
+            AppState.currentRoute = routeId;
+            AppState.routeType = 'preset'; // 预设路线
+            AppState.customConfig = null; // 清空自定义配置
+            
+            const routeNames = {
+                'L1': 'L1: 含水率80%污泥+运输+干化+焚烧+建材利用（制砖）',
+                'L2': 'L2: 污泥脱水+卫生填埋',
+                'L3': 'L3: 脱水+协同焚烧',
+                'L4': 'L4: 堆肥+土地利用'
+            };
+            document.getElementById('inputTitle').textContent = routeNames[routeId] + ' - 参数输入';
+            loadRouteParameters(routeId);
+            showPage('inputPage');
+        }
+
+        // 加载技术路线参数模板
+        function loadRouteParameters(routeId) {
+            const templates = {
+                'L1': {
+                    title: 'L1 技术路线参数 (干化+焚烧+制砖)',
+                    params: [
+                        {id: 'W', label: '污泥质量 (W，吨，含水率80%)', value: 1000, unit: '吨'},
+                        {id: 'CF', label: '污泥碳含量 (CF)', value: 0.40, unit: '', step: 0.01},
+                        {id: 'CY_V', label: '运输柴油消耗体积 (CY_V)', value: 8, unit: 'm³'},
+                        {id: 'QS', label: '热干化热量消耗 (QS)', value: 400, unit: 'GJ'},
+                        {id: 'RGHYH', label: '热干化油耗量', value: 15, unit: 'm³'},
+                        {id: 'RGHDH', label: '热干化电耗量', value: 2500, unit: 'kWh'},
+                        {id: 'FXDCYH', label: '焚烧炉油耗量', value: 10, unit: 'm³'},
+                        {id: 'FXDCDH', label: '焚烧炉电耗量', value: 3000, unit: 'kWh'}
+                    ]
+                },
+                'L2': {
+                    title: 'L2 技术路线参数',
+                    params: [
+                        {id: 'W', label: '污泥质量 (W，吨，含水率80%)', value: 1000, unit: '吨'},
+                        {id: 'CF', label: '污泥碳含量 (CF)', value: 0.40, unit: '', step: 0.01},
+                        {id: 'CY_V', label: '柴油消耗体积 (CY_V)', value: 8, unit: 'm³'},
+                        {id: 'electricity', label: '脱水环节电耗', value: 3000, unit: 'kWh'},
+                        {id: 'CH4_factor', label: '填埋CH₄排放因子', value: 0.2, unit: 'kg/t', step: 0.01}
+                    ]
+                },
+                'L3': {
+                    title: 'L3 技术路线参数',
+                    params: [
+                        {id: 'W', label: '污泥质量 (W，吨，含水率80%)', value: 1000, unit: '吨'},
+                        {id: 'CF', label: '污泥碳含量 (CF)', value: 0.42, unit: '', step: 0.01},
+                        {id: 'CY_V', label: '柴油消耗体积 (CY_V)', value: 12, unit: 'm³'},
+                        {id: 'coheat', label: '协同焚烧辅助热量', value: 200, unit: 'GJ'},
+                        {id: 'electricity', label: '脱水环节电耗', value: 4000, unit: 'kWh'}
+                    ]
+                },
+                'L4': {
+                    title: 'L4 技术路线参数',
+                    params: [
+                        {id: 'W', label: '污泥质量 (W，吨，含水率80%)', value: 1000, unit: '吨'},
+                        {id: 'CF', label: '污泥碳含量 (CF)', value: 0.38, unit: '', step: 0.01},
+                        {id: 'CY_V', label: '柴油消耗体积 (CY_V)', value: 6, unit: 'm³'},
+                        {id: 'compost_CH4', label: '堆肥CH₄排放因子', value: 0.05, unit: 'kg/t', step: 0.01},
+                        {id: 'compost_N2O', label: '堆肥N₂O排放因子', value: 0.01, unit: 'kg/t', step: 0.001},
+                        {id: 'electricity', label: '堆肥过程电耗', value: 2000, unit: 'kWh'}
+                    ]
+                },
+                'CUSTOM': {
+                    title: '自定义技术路线参数',
+                    params: [
+                        {id: 'W', label: '污泥质量 (W，吨，含水率80%)', value: 1000, unit: '吨'},
+                        {id: 'CF', label: '污泥碳含量 (CF)', value: 0.45, unit: '', step: 0.01},
+                        {id: 'CY_V', label: '运输柴油消耗体积 (CY_V)', value: 10, unit: 'm³'},
+                        {id: 'electricity_dehydration', label: '脱水环节电耗', value: 3000, unit: 'kWh'},
+                        {id: 'electricity_processing', label: '处理环节电耗', value: 2000, unit: 'kWh'},
+                        {id: 'heat_consumption', label: '热量消耗', value: 300, unit: 'GJ'},
+                        {id: 'compensation_factor', label: '碳补偿因子', value: 0.3, unit: '', step: 0.01}
+                    ]
+                }
+            };
+            
+            const template = templates[routeId] || templates.L1;
+            const container = document.getElementById('paramContainer');
+            container.innerHTML = '';
+            
+            // 创建参数组
+            const paramGroup = document.createElement('div');
+            paramGroup.className = 'param-group';
+            
+            const groupTitle = document.createElement('div');
+            groupTitle.className = 'param-group-title';
+            groupTitle.textContent = template.title;
+            paramGroup.appendChild(groupTitle);
+            
+            // 创建参数行
+            const paramRow = document.createElement('div');
+            paramRow.className = 'param-row';
+            
+            template.params.forEach(param => {
+                const paramItem = document.createElement('div');
+                paramItem.className = 'param-item';
+                
+                const label = document.createElement('label');
+                label.textContent = `${param.label} ${param.unit ? `(${param.unit})` : ''}`;
+                paramItem.appendChild(label);
+                
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.id = `param_${param.id}`;
+                input.value = param.value;
+                if (param.step) input.step = param.step;
+                paramItem.appendChild(input);
+                
+                paramRow.appendChild(paramItem);
+            });
+            
+            paramGroup.appendChild(paramRow);
+            container.appendChild(paramGroup);
+        }
+
+        // 加载默认参数
+        function loadDefaultParameters() {
+            if (AppState.currentRoute) {
+                if (AppState.routeType === 'custom') {
+                    loadRouteParameters('CUSTOM');
+                } else {
+                    loadRouteParameters(AppState.currentRoute);
+                }
+                alert('已恢复默认参数值。');
+            }
+        }
+
+        // 保存当前参数
+        function saveCurrentParameters() {
+            const params = {};
+            document.querySelectorAll('#paramContainer input').forEach(input => {
+                const id = input.id.replace('param_', '');
+                params[id] = parseFloat(input.value) || 0;
+            });
+            
+            AppState.currentParameters = params;
+            alert('当前参数已保存。');
+        }
+
+        // 碳足迹计算函数
+        function calculateFootprint() {
+            // 收集输入参数
+            const params = {};
+            document.querySelectorAll('#paramContainer input').forEach(input => {
+                const id = input.id.replace('param_', '');
+                params[id] = parseFloat(input.value) || 0;
+            });
+            
+            // 根据路线类型调用相应的计算函数
+            let results;
+            if (AppState.routeType === 'custom') {
+                results = calculateCustomRoute(params);
+            } else {
+                switch(AppState.currentRoute) {
+                    case 'L1':
+                        results = calculateL1(params);
+                        break;
+                    case 'L2':
+                        results = calculateL2(params);
+                        break;
+                    case 'L3':
+                        results = calculateL3(params);
+                        break;
+                    case 'L4':
+                        results = calculateL4(params);
+                        break;
+                    default:
+                        results = calculateL1(params);
+                }
+            }
+            
+            // 保存结果
+            AppState.calculationResults = results;
+            
+            // 更新计算次数
+            AppState.totalCalculations++;
+            localStorage.setItem('totalCalculations', AppState.totalCalculations.toString());
+            
+            // 更新结果页面
+            updateResultPage(results);
+            showPage('resultPage');
+        }
+
+        // L1技术路线计算
+        function calculateL1(params) {
+            const W = params.W || 1000;
+            const CF = params.CF || 0.40;
+            const CY_V = params.CY_V || 8;
+            const QS = params.QS || 400;
+            const RGHYH = params.RGHYH || 15;
+            const RGHDH = params.RGHDH || 2500;
+            const FXDCYH = params.FXDCYH || 10;
+            const FXDCDH = params.FXDCDH || 3000;
+
+            const FCF = 0.1;
+            const OF1 = 0.8;
+            const GN2O = 265;
+            const EF_CY = 74.1;
+            
+            const ECO2YSL1 = CY_V * EF_CY;
+            const ECO2FX1 = W * CF * FCF * OF1 * 44000 / 12;
+            const EFN2OFX = 0.99;
+            const EN2OFX = W * EFN2OFX * GN2O;
+            const direct = ECO2YSL1 + ECO2FX1 + EN2OFX;
+            
+            const EFR = 110;
+            const EFDH = 0.5839;
+            const EFYH = 74.1;
+            
+            const ERGH1 = QS * EFR / 1000;
+            const ERGHYH_emission = RGHYH * EFYH;
+            const ERGHDH_emission = RGHDH * EFDH;
+            const EFXDCYH_emission = FXDCYH * EFYH;
+            const EFXDCDH_emission = FXDCDH * EFDH;
+            const indirect = ERGH1 + ERGHYH_emission + ERGHDH_emission + EFXDCYH_emission + EFXDCDH_emission;
+            
+            const CHRDLC = 2467;
+            const compensation_power = W * CHRDLC * EFDH;
+            const brick_compensation_factor = 0.5;
+            const compensation_brick = W * brick_compensation_factor * 1000;
+            const compensation = compensation_power + compensation_brick;
+            
+            const total = direct + indirect - compensation;
+            
+            return {
+                direct: direct,
+                indirect: indirect,
+                compensation: compensation,
+                total: total,
+                breakdown: [
+                    {label: '运输环节CO₂排放', value: ECO2YSL1, type: 'direct'},
+                    {label: '焚烧环节CO₂排放', value: ECO2FX1, type: 'direct'},
+                    {label: '焚烧环节N₂O排放', value: EN2OFX, type: 'direct'},
+                    {label: '热干化热量消耗排放', value: ERGH1, type: 'indirect'},
+                    {label: '热干化油耗排放', value: ERGHYH_emission, type: 'indirect'},
+                    {label: '热干化电耗排放', value: ERGHDH_emission, type: 'indirect'},
+                    {label: '焚烧炉油耗排放', value: EFXDCYH_emission, type: 'indirect'},
+                    {label: '焚烧炉电耗排放', value: EFXDCDH_emission, type: 'indirect'},
+                    {label: '焚烧发电碳补偿', value: -compensation_power, type: 'compensation'},
+                    {label: '建材利用碳补偿', value: -compensation_brick, type: 'compensation'}
+                ]
+            };
+        }
+
+        // L2技术路线计算函数
+        function calculateL2(params) {
+            const W = params.W || 1000;
+            const CF = params.CF || 0.40;
+            const CY_V = params.CY_V || 8;
+            const electricity = params.electricity || 3000;
+            const CH4_factor = params.CH4_factor || 0.2;
+            
+            const transportEmission = CY_V * 74.1;
+            const landfillCH4 = W * CH4_factor * 28;
+            const direct = transportEmission + landfillCH4;
+            
+            const indirect = electricity * 0.5839;
+            const compensation = W * 2;
+            const total = direct + indirect - compensation;
+            
+            return {
+                direct: direct,
+                indirect: indirect,
+                compensation: compensation,
+                total: total,
+                breakdown: [
+                    {label: '运输环节排放', value: transportEmission, type: 'direct'},
+                    {label: '填埋CH₄逸散', value: landfillCH4, type: 'direct'},
+                    {label: '脱水环节电耗', value: electricity * 0.5839, type: 'indirect'},
+                    {label: '填埋碳补偿', value: -compensation, type: 'compensation'}
+                ]
+            };
+        }
+
+        // L3技术路线计算函数
+        function calculateL3(params) {
+            const W = params.W || 1000;
+            const CF = params.CF || 0.42;
+            const CY_V = params.CY_V || 12;
+            const coheat = params.coheat || 200;
+            const electricity = params.electricity || 4000;
+            
+            const transportEmission = CY_V * 74.1;
+            const coIncinerationCO2 = W * CF * 0.1 * 0.8 * 44000 / 12;
+            const direct = coIncinerationCO2 + transportEmission;
+            
+            const indirect = electricity * 0.5839 + coheat * 110 / 1000;
+            const compensation = W * 15;
+            const total = direct + indirect - compensation;
+            
+            return {
+                direct: direct,
+                indirect: indirect,
+                compensation: compensation,
+                total: total,
+                breakdown: [
+                    {label: '运输环节排放', value: transportEmission, type: 'direct'},
+                    {label: '协同焚烧CO₂排放', value: coIncinerationCO2, type: 'direct'},
+                    {label: '脱水环节电耗', value: electricity * 0.5839, type: 'indirect'},
+                    {label: '辅助热量消耗', value: coheat * 110 / 1000, type: 'indirect'},
+                    {label: '协同焚烧碳补偿', value: -compensation, type: 'compensation'}
+                ]
+            };
+        }
+
+        // L4技术路线计算函数
+        function calculateL4(params) {
+            const W = params.W || 1000;
+            const CF = params.CF || 0.38;
+            const CY_V = params.CY_V || 6;
+            const compost_CH4 = params.compost_CH4 || 0.05;
+            const compost_N2O = params.compost_N2O || 0.01;
+            const electricity = params.electricity || 2000;
+            
+            const transportEmission = CY_V * 74.1;
+            const compostCH4 = W * compost_CH4 * 28;
+            const compostN2O = W * compost_N2O * 265;
+            const direct = transportEmission + compostCH4 + compostN2O;
+            
+            const indirect = electricity * 0.5839;
+            const compensation = W * 25;
+            const total = direct + indirect - compensation;
+            
+            return {
+                direct: direct,
+                indirect: indirect,
+                compensation: compensation,
+                total: total,
+                breakdown: [
+                    {label: '运输环节排放', value: transportEmission, type: 'direct'},
+                    {label: '堆肥CH₄逸散', value: compostCH4, type: 'direct'},
+                    {label: '堆肥N₂O逸散', value: compostN2O, type: 'direct'},
+                    {label: '堆肥过程电耗', value: electricity * 0.5839, type: 'indirect'},
+                    {label: '土地利用碳补偿', value: -compensation, type: 'compensation'}
+                ]
+            };
+        }
+
+        // 新增：自定义路线计算函数
+        function calculateCustomRoute(params) {
+            const W = params.W || 1000;
+            const CF = params.CF || 0.45;
+            const CY_V = params.CY_V || 10;
+            const electricity_dehydration = params.electricity_dehydration || 3000;
+            const electricity_processing = params.electricity_processing || 2000;
+            const heat_consumption = params.heat_consumption || 300;
+            const compensation_factor = params.compensation_factor || 0.3;
+            
+            // 简单计算模型 - 可根据需要扩展
+            const transportEmission = CY_V * 74.1;
+            const dryingEmission = heat_consumption * 110 / 1000;
+            const direct = transportEmission + dryingEmission;
+            
+            const dehydrationElectricity = electricity_dehydration * 0.5839;
+            const processingElectricity = electricity_processing * 0.5839;
+            const indirect = dehydrationElectricity + processingElectricity;
+            
+            // 根据配置类型计算补偿
+            const customConfig = AppState.customConfig;
+            let compensation = 0;
+            if (customConfig && customConfig.disposal === 'landfill') {
+                compensation = W * 2;
+            } else if (customConfig && customConfig.disposal === 'landuse') {
+                compensation = W * 25;
+            } else if (customConfig && customConfig.disposal === 'incineration') {
+                compensation = W * 15;
+            } else if (customConfig && customConfig.disposal === 'building') {
+                compensation = W * compensation_factor * 800;
+            } else {
+                compensation = W * compensation_factor * 500;
+            }
+            
+            const total = direct + indirect - compensation;
+            
+            return {
+                direct: direct,
+                indirect: indirect,
+                compensation: compensation,
+                total: total,
+                breakdown: [
+                    {label: '运输环节排放', value: transportEmission, type: 'direct'},
+                    {label: '干燥/处理环节排放', value: dryingEmission, type: 'direct'},
+                    {label: '脱水环节电耗', value: dehydrationElectricity, type: 'indirect'},
+                    {label: '处理环节电耗', value: processingElectricity, type: 'indirect'},
+                    {label: '碳补偿', value: -compensation, type: 'compensation'}
+                ]
+            };
+        }
+
+        // 更新结果页面
+        function updateResultPage(results) {
+            document.getElementById('directEmission').textContent = results.direct.toFixed(2);
+            document.getElementById('indirectEmission').textContent = results.indirect.toFixed(2);
+            document.getElementById('carbonCompensation').textContent = results.compensation.toFixed(2);
+            document.getElementById('totalEmission').textContent = results.total.toFixed(2);
+            
+            // 显示正确的路线名称
+            let routeName;
+            if (AppState.routeType === 'custom') {
+                if (AppState.customConfig) {
+                    const disposalNames = {
+                        'incineration': '焚烧处置',
+                        'landfill': '卫生填埋',
+                        'landuse': '土地利用',
+                        'building': '建材利用'
+                    };
+                    const disposalName = disposalNames[AppState.customConfig.disposal] || '自定义处置';
+                    routeName = `自定义路线 (${disposalName})`;
+                } else {
+                    routeName = '自定义技术路线';
+                }
+            } else {
+                const routeNames = {
+                    'L1': 'L1 技术路线',
+                    'L2': 'L2 技术路线',
+                    'L3': 'L3 技术路线',
+                    'L4': 'L4 技术路线'
+                };
+                routeName = routeNames[AppState.currentRoute] || '当前路线';
+            }
+            document.getElementById('resultTitle').textContent = routeName + '碳足迹结果';
+            
+            // 更新图表
+            renderCharts(results);
+            
+            // 更新详细分解表格
+            updateBreakdownTable(results);
+        }
+
+        // 渲染图表函数
+        function renderCharts(results) {
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            
+            // 销毁旧图表
+            if (window.pieChart) window.pieChart.destroy();
+            if (window.barChart) window.barChart.destroy();
+            
+            // 饼图
+            window.pieChart = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['直接排放', '间接排放', '碳补偿'],
+                    datasets: [{
+                        data: [
+                            Math.abs(results.direct),
+                            Math.abs(results.indirect),
+                            Math.abs(results.compensation)
+                        ],
+                        backgroundColor: ['#e74c3c', '#3498db', '#2c9c6f']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+            
+            if (results.breakdown && results.breakdown.length > 0) {
+                const labels = results.breakdown.map(item => item.label);
+                const data = results.breakdown.map(item => item.value);
+                const backgroundColors = results.breakdown.map(item => {
+                    if (item.value < 0) return '#2c9c6f';
+                    if (item.type === 'direct') return '#e74c3c';
+                    if (item.type === 'indirect') return '#3498db';
+                    return '#9b59b6';
+                });
+                
+                window.barChart = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '碳排放 (kgCO₂)',
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            borderColor: backgroundColors.map(color => color.replace('0.8', '1')),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'kgCO₂'
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return value.toLocaleString();
+                                    }
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45,
+                                    minRotation: 45
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        label += context.parsed.y.toFixed(2) + ' kgCO₂';
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // 更新详细分解表格
+        function updateBreakdownTable(results) {
+            const container = document.getElementById('breakdownTable');
+            if (!results.breakdown || results.breakdown.length === 0) {
+                container.innerHTML = '<p style="color:#95a5a6; text-align:center;">暂无详细分解数据</p>';
+                return;
+            }
+            
+            let html = '<table style="width:100%; border-collapse:collapse;">';
+            html += '<thead><tr>';
+            html += '<th style="padding:12px; text-align:left; border-bottom:2px solid #e1e8f0;">处理环节</th>';
+            html += '<th style="padding:12px; text-align:left; border-bottom:2px solid #e1e8f0;">排放类型</th>';
+            html += '<th style="padding:12px; text-align:right; border-bottom:2px solid #e1e8f0;">碳排放量</th>';
+            html += '</tr></thead><tbody>';
+            
+            results.breakdown.forEach(item => {
+                const typeText = item.type === 'direct' ? '直接排放' : 
+                                item.type === 'indirect' ? '间接排放' : 
+                                item.type === 'compensation' ? '碳补偿' : '其他';
+                const valueColor = item.value < 0 ? '#2c9c6f' : '#2c3e50';
+                
+                html += `<tr>
+                    <td style="padding:12px; border-bottom:1px solid #e1e8f0;">${item.label}</td>
+                    <td style="padding:12px; border-bottom:1px solid #e1e8f0;">${typeText}</td>
+                    <td style="padding:12px; text-align:right; border-bottom:1px solid #e1e8f0; color:${valueColor};">
+                        ${item.value.toFixed(2)} kgCO₂
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        // 新增：切换详细分解显示
+        function toggleBreakdownDetails() {
+            const details = document.getElementById('breakdownDetails');
+            const button = document.querySelector('[onclick="toggleBreakdownDetails()"]');
+            
+            if (details.style.display === 'none') {
+                details.style.display = 'block';
+                button.textContent = '隐藏详细分解';
+            } else {
+                details.style.display = 'none';
+                button.textContent = '显示详细分解';
+            }
+        }
+
+        // 保存结果为方案 - 修复：正确处理自定义路线
+        function saveResultAsScheme() {
+            let schemeName = '';
+            
+            if (AppState.routeType === 'custom') {
+                // 自定义路线使用自定义名称
+                if (AppState.customConfig) {
+                    const disposalNames = {
+                        'incineration': '焚烧处置',
+                        'landfill': '卫生填埋',
+                        'landuse': '土地利用',
+                        'building': '建材利用'
+                    };
+                    const disposalName = disposalNames[AppState.customConfig.disposal] || '自定义处置';
+                    schemeName = `自定义路线 (${disposalName})`;
+                } else {
+                    schemeName = '自定义技术路线';
+                }
+            } else {
+                // 预设路线使用L1-L4
+                const routeNames = {
+                    'L1': 'L1 干化+焚烧+制砖',
+                    'L2': 'L2 脱水+卫生填埋',
+                    'L3': 'L3 脱水+协同焚烧',
+                    'L4': 'L4 堆肥+土地利用'
+                };
+                schemeName = routeNames[AppState.currentRoute] || '预设路线';
+            }
+            
+            schemeName = prompt('请输入方案名称：', `${schemeName} 计算结果 ${new Date().toLocaleDateString()}`);
+            if (!schemeName) return;
+            
+            const scheme = {
+                id: 'result_' + Date.now(),
+                name: schemeName,
+                route: AppState.routeType === 'custom' ? 'CUSTOM' : AppState.currentRoute, // 修复：保存正确的路线标识
+                routeType: AppState.routeType, // 保存路线类型
+                customConfig: AppState.customConfig, // 保存自定义配置
+                parameters: AppState.currentParameters,
+                results: AppState.calculationResults,
+                timestamp: new Date().toISOString(),
+                type: 'result'
+            };
+            
+            // 确保savedSchemes数组存在
+            if (!Array.isArray(AppState.savedSchemes)) {
+                AppState.savedSchemes = [];
+            }
+            
+            // 添加到方案列表
+            AppState.savedSchemes.unshift(scheme);
+            
+            // 限制保存数量
+            if (AppState.savedSchemes.length > 50) {
+                AppState.savedSchemes = AppState.savedSchemes.slice(0, 50);
+            }
+            
+            // 保存到localStorage
+            try {
+                localStorage.setItem('savedSchemes', JSON.stringify(AppState.savedSchemes));
+                document.getElementById('savedSchemesCount').textContent = AppState.savedSchemes.length;
+                
+                alert('方案已保存！');
+                
+            } catch (error) {
+                console.error('保存方案时出错:', error);
+                alert('保存失败，请检查浏览器设置或存储空间。');
+            }
+        }
+
+        // 加载方案列表 - 修复：显示正确的路线信息
+        function loadSchemeList() {
+            const container = document.getElementById('schemeListContent');
+            
+            // 加载保存的方案
+            try {
+                const saved = localStorage.getItem('savedSchemes');
+                if (saved) {
+                    AppState.savedSchemes = JSON.parse(saved);
+                }
+            } catch (e) {
+                AppState.savedSchemes = [];
+            }
+            
+            if (AppState.savedSchemes.length === 0) {
+                container.innerHTML = '<p style="text-align:center; color:#95a5a6; padding:40px;">暂无保存的方案，请先进行计算并保存结果。</p>';
+                return;
+            }
+            
+            let html = '';
+            AppState.savedSchemes.forEach(scheme => {
+                let resultText = '无计算结果';
+                if (scheme.results) {
+                    resultText = `净排放: ${scheme.results.total.toFixed(2)} kgCO₂`;
+                }
+                
+                // 显示正确的路线名称
+                let routeText = '';
+                if (scheme.routeType === 'custom') {
+                    if (scheme.customConfig) {
+                        const disposalNames = {
+                            'incineration': '焚烧处置',
+                            'landfill': '卫生填埋',
+                            'landuse': '土地利用',
+                            'building': '建材利用'
+                        };
+                        const disposalName = disposalNames[scheme.customConfig.disposal] || '自定义处置';
+                        routeText = `自定义路线 (${disposalName})`;
+                    } else {
+                        routeText = '自定义路线';
+                    }
+                } else {
+                    const routeNames = {
+                        'L1': 'L1 干化+焚烧+制砖',
+                        'L2': 'L2 脱水+卫生填埋',
+                        'L3': 'L3 脱水+协同焚烧',
+                        'L4': 'L4 堆肥+土地利用',
+                        'CUSTOM': '自定义路线'
+                    };
+                    routeText = routeNames[scheme.route] || scheme.route;
+                }
+                
+                html += `
+                    <div class="scheme-item">
+                        <div class="scheme-info">
+                            <h4>${scheme.name}</h4>
+                            <p>${routeText} | ${new Date(scheme.timestamp).toLocaleString()} | ${resultText}</p>
+                        </div>
+                        <div class="scheme-actions">
+                            <button class="btn-load" onclick="loadScheme('${scheme.id}')">加载</button>
+                            <button class="btn-delete" onclick="deleteScheme('${scheme.id}')">删除</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // 加载方案 - 修复：正确处理自定义路线
+        function loadScheme(schemeId) {
+            const scheme = AppState.savedSchemes.find(s => s.id === schemeId);
+            if (scheme) {
+                // 加载计算结果
+                AppState.currentRoute = scheme.route;
+                AppState.routeType = scheme.routeType || 'preset'; // 加载路线类型
+                AppState.customConfig = scheme.customConfig || null; // 加载自定义配置
+                AppState.currentParameters = scheme.parameters || {};
+                AppState.calculationResults = scheme.results;
+                
+                // 设置页面标题
+                if (scheme.routeType === 'custom') {
+                    let routeName = '自定义技术路线';
+                    if (scheme.customConfig) {
+                        const disposalNames = {
+                            'incineration': '焚烧处置',
+                            'landfill': '卫生填埋',
+                            'landuse': '土地利用',
+                            'building': '建材利用'
+                        };
+                        const disposalName = disposalNames[scheme.customConfig.disposal] || '自定义处置';
+                        routeName = `自定义路线 (${disposalName})`;
+                    }
+                    document.getElementById('inputTitle').textContent = routeName + ' - 参数输入';
+                    loadRouteParameters('CUSTOM');
+                } else {
+                    const routeNames = {
+                        'L1': 'L1 技术路线',
+                        'L2': 'L2 技术路线',
+                        'L3': 'L3 技术路线',
+                        'L4': 'L4 技术路线',
+                        'CUSTOM': '自定义技术路线'
+                    };
+                    document.getElementById('inputTitle').textContent = (routeNames[scheme.route] || scheme.route) + ' - 参数输入';
+                    if (scheme.route && ['L1', 'L2', 'L3', 'L4'].includes(scheme.route)) {
+                        loadRouteParameters(scheme.route);
+                    } else {
+                        loadRouteParameters('CUSTOM');
+                    }
+                }
+                
+                // 设置参数值
+                setTimeout(() => {
+                    if (scheme.parameters) {
+                        Object.keys(scheme.parameters).forEach(key => {
+                            const input = document.getElementById(`param_${key}`);
+                            if (input) input.value = scheme.parameters[key];
+                        });
+                    }
+                }, 100);
+                
+                alert(`已加载方案：${scheme.name}`);
+                showPage('inputPage');
+            } else {
+                alert('未找到指定的方案');
+            }
+        }
+
+        // 删除方案
+        function deleteScheme(schemeId) {
+            if (confirm('确定删除此方案吗？')) {
+                AppState.savedSchemes = AppState.savedSchemes.filter(s => s.id !== schemeId);
+                localStorage.setItem('savedSchemes', JSON.stringify(AppState.savedSchemes));
+                document.getElementById('savedSchemesCount').textContent = AppState.savedSchemes.length;
+                loadSchemeList();
+            }
+        }
+
+        // 清空所有方案
+        function clearAllSchemes() {
+            if (confirm('确定清空所有保存的方案吗？此操作不可撤销。')) {
+                AppState.savedSchemes = [];
+                localStorage.setItem('savedSchemes', JSON.stringify([]));
+                document.getElementById('savedSchemesCount').textContent = 0;
+                loadSchemeList();
+            }
+        }
+
+        // 自定义配置 - 修复：保存为自定义路线而不是转换为L1-L4
+        function loadCustomConfigToCalc() {
+            // 收集配置参数
+            const customConfig = {
+                concentration: document.getElementById('configConcentration').value,
+                dehydration: document.getElementById('configDehydration').value,
+                moisture: document.getElementById('configMoisture').value,
+                stabilization: document.getElementById('configStabilization').value,
+                disposal: document.getElementById('configDisposal').value,
+                transportDist: document.getElementById('configTransportDist').value,
+                sludgeWeight: document.getElementById('configSludgeWeight').value,
+                carbonFraction: document.getElementById('configCarbonFraction').value,
+                annualQuantity: document.getElementById('configAnnualQuantity').value
+            };
+            
+            // 设置自定义路线
+            AppState.currentRoute = 'CUSTOM';
+            AppState.routeType = 'custom'; // 标记为自定义路线
+            AppState.customConfig = customConfig; // 保存自定义配置
+            
+            // 设置通用参数
+            AppState.currentParameters = {
+                W: customConfig.sludgeWeight,
+                CF: customConfig.carbonFraction,
+                CY_V: customConfig.transportDist / 10
+            };
+            
+            // 显示自定义路线名称
+            const disposalNames = {
+                'incineration': '焚烧处置',
+                'landfill': '卫生填埋',
+                'landuse': '土地利用',
+                'building': '建材利用'
+            };
+            const disposalName = disposalNames[customConfig.disposal] || '自定义处置';
+            document.getElementById('inputTitle').textContent = `自定义路线 (${disposalName}) - 参数输入`;
+            
+            // 加载自定义参数模板
+            loadRouteParameters('CUSTOM');
+            
+            // 设置参数值
+            setTimeout(() => {
+                const params = {
+                    W: customConfig.sludgeWeight,
+                    CF: customConfig.carbonFraction,
+                    CY_V: customConfig.transportDist / 10,
+                    electricity_dehydration: 3000,
+                    electricity_processing: 2000,
+                    heat_consumption: 300,
+                    compensation_factor: 0.3
+                };
+                
+                Object.keys(params).forEach(key => {
+                    const input = document.getElementById(`param_${key}`);
+                    if (input) input.value = params[key];
+                });
+            }, 100);
+            
+            showPage('inputPage');
+        }
+
+        function resetCustomConfig() {
+            document.getElementById('configConcentration').value = 'gravity';
+            document.getElementById('configDehydration').value = 'plate';
+            document.getElementById('configMoisture').value = 60;
+            document.getElementById('configStabilization').value = 'none';
+            document.getElementById('configDisposal').value = 'incineration';
+            document.getElementById('configTransportDist').value = 50;
+            document.getElementById('configSludgeWeight').value = 1000;
+            document.getElementById('configCarbonFraction').value = 0.45;
+            document.getElementById('configAnnualQuantity').value = 10000;
+        }
+
+        // 导出报告
+        function exportReport() {
+            if (!AppState.calculationResults) {
+                alert('没有可导出的计算结果');
+                return;
+            }
+            
+            let routeName;
+            if (AppState.routeType === 'custom') {
+                if (AppState.customConfig) {
+                    const disposalNames = {
+                        'incineration': '焚烧处置',
+                        'landfill': '卫生填埋',
+                        'landuse': '土地利用',
+                        'building': '建材利用'
+                    };
+                    const disposalName = disposalNames[AppState.customConfig.disposal] || '自定义处置';
+                    routeName = `自定义技术路线 (${disposalName})`;
+                } else {
+                    routeName = '自定义技术路线';
+                }
+            } else {
+                const routeNames = {
+                    'L1': 'L1 干化+焚烧+建材利用',
+                    'L2': 'L2 污泥脱水+卫生填埋',
+                    'L3': 'L3 脱水+协同焚烧',
+                    'L4': 'L4 堆肥+土地利用'
+                };
+                routeName = routeNames[AppState.currentRoute] || AppState.currentRoute;
+            }
+            
+            const reportContent = `
+污泥碳足迹计算报告
+===================
+
+计算时间：${new Date().toLocaleString()}
+技术路线：${routeName}
+路线类型：${AppState.routeType === 'custom' ? '自定义路线' : '预设路线'}
+
+一、计算结果
+--------
+直接碳排放：${AppState.calculationResults.direct.toFixed(2)} kgCO₂
+间接碳排放：${AppState.calculationResults.indirect.toFixed(2)} kgCO₂
+碳补偿：${AppState.calculationResults.compensation.toFixed(2)} kgCO₂
+净碳排放：${AppState.calculationResults.total.toFixed(2)} kgCO₂
+
+二、各处理环节碳排放分解
+--------
+${AppState.calculationResults.breakdown ? AppState.calculationResults.breakdown.map(item => 
+    `${item.label}: ${item.value.toFixed(2)} kgCO₂ (${item.type === 'direct' ? '直接排放' : item.type === 'indirect' ? '间接排放' : '碳补偿'})`
+).join('\n') : '无详细分解数据'}
+
+三、计算参数
+--------
+${JSON.stringify(AppState.currentParameters, null, 2)}
+
+四、计算说明
+--------
+本计算基于《煤炭资源型城市污水处理厂污泥处理处置碳足迹分析》中的计算模型。
+采用IPCC方法和生命周期评价(LCA)框架。
+系统边界包含污泥处理、运输和处置三个阶段。
+
+注：本报告由污泥碳足迹计算管理程序生成。
+            `;
+            
+            const blob = new Blob([reportContent], {type: 'text/plain'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `碳足迹报告_${routeName}_${new Date().toISOString().slice(0,10)}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 页面初始化
+        window.onload = function() {
+            initOverviewPage();
+            
+            // 初始化图表实例变量
+            window.pieChart = null;
+            window.barChart = null;
+            
+            console.log('污泥碳足迹计算管理系统已启动。');
+            console.log('现在支持自定义路线，不会被错误地保存为L1-L4路线。');
+        };
+    </script>
+</body>
+</html>
